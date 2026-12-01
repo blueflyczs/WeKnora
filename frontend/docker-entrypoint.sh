@@ -44,8 +44,13 @@ export MAX_SKILL_BUNDLE_SIZE=${SKILL_MB}M
 export APP_HOST=${APP_HOST:-app}
 export APP_PORT=${APP_PORT:-8080}
 export APP_SCHEME=${APP_SCHEME:-http}
-envsubst '${MAX_FILE_SIZE} ${MAX_SKILL_BUNDLE_SIZE} ${APP_HOST} ${APP_PORT} ${APP_SCHEME}' \
-  < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf
+export NGINX_RESOLVER=${NGINX_RESOLVER:-127.0.0.11}
+{
+  # The default Docker DNS TTL is longer than the frontend recovery window.
+  printf '%s\n' 'resolver ${NGINX_RESOLVER} valid=10s;'
+  cat /etc/nginx/templates/default.conf.template
+} | envsubst '${MAX_FILE_SIZE} ${MAX_SKILL_BUNDLE_SIZE} ${APP_HOST} ${APP_PORT} ${APP_SCHEME} ${NGINX_RESOLVER}' \
+  > /etc/nginx/conf.d/default.conf
 
 # 启动 nginx
 exec nginx -g 'daemon off;'
